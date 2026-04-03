@@ -2,7 +2,7 @@ package main
 
 import "fmt"
 
-func masklink(s string) string {
+func maskLink(s string) string {
 	buf := []byte(s)
 	prefix := []byte("http://")
 
@@ -31,7 +31,7 @@ func main() {
 	fmt.Println("Enter page: ")
 	fmt.Scanln(&s)
 
-	result := masklink(s)
+	result := maskLink(s)
 	if result == "" {
 		fmt.Println("Invalid page")
 		return
