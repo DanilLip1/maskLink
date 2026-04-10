@@ -6,36 +6,31 @@ func maskLink(s string) string {
 	buf := []byte(s)
 	prefix := []byte("http://")
 
-	// если строка короче префикса — сразу возвращаем
-	if len(buf) < len(prefix) {
-		return ""
-	}
+	for i := 0; i <= len(buf)-len(prefix); i++ {
 
-	// проверяем совпадение префикса побайтно
-	for i := 0; i < len(prefix); i++ {
-		if buf[i] != prefix[i] {
-			return ""
+		j := 0
+		for ; j < len(prefix); j++ {
+			if buf[i+j] != prefix[j] {
+				break
+			}
+		}
+
+		// если весь префикс совпал
+		if j == len(prefix) {
+			k := i + len(prefix)
+
+			for k < len(buf) && buf[k] != ' ' {
+				buf[k] = '*'
+				k++
+			}
+
+			i = k
 		}
 	}
-
-	// маскируем всё после http://
-	for i := len(prefix); i < len(buf); i++ {
-		buf[i] = '*'
-	}
-
 	return string(buf)
 }
 
 func main() {
-	var s string
-	fmt.Println("Enter page: ")
-	fmt.Scanln(&s)
-
-	result := maskLink(s)
-	if result == "" {
-		fmt.Println("Invalid page")
-		return
-	}
-
-	fmt.Println("Hello, its my page:", result, "See you")
+	s := "Hello! http://www.google.com http://123"
+	fmt.Println(maskLink(s))
 }
