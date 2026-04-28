@@ -9,6 +9,7 @@ import (
 func main() {
 	args := os.Args
 
+	// Если пользователь не передал входной файл
 	if len(args) < 2 {
 		log.Fatal("no input file provided")
 	}
@@ -20,9 +21,13 @@ func main() {
 		output = args[2]
 	}
 
+	// Создаём источник данных
 	prod := service.NewFileProducer(input)
+
+	// Создаём получатель результата
 	pres := service.NewFilePresenter(output)
 
+	// Создаём сервис с внедрёнными зависимостями
 	srv := service.NewService(prod, pres)
 
 	if err := srv.Run(); err != nil {

@@ -6,6 +6,7 @@ type FilePresenter struct {
 	path string
 }
 
+// конструктор
 func NewFilePresenter(path string) *FilePresenter {
 	return &FilePresenter{
 		path: path,

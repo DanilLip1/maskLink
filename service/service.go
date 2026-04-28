@@ -13,6 +13,7 @@ type Service struct {
 	pres Presenter
 }
 
+// Конструктор сервиса
 func NewService(prod Producer, pres Presenter) *Service {
 	return &Service{
 		prod: prod,
@@ -20,6 +21,7 @@ func NewService(prod Producer, pres Presenter) *Service {
 	}
 }
 
+// Masklink
 func (s *Service) MaskLink(str string) string {
 	buf := []byte(str)
 	prefix := []byte("http://")
@@ -52,6 +54,7 @@ func (s *Service) MaskLink(str string) string {
 	return string(buf)
 }
 
+// Метод сервиса run
 func (s *Service) Run() error {
 	lines, err := s.prod.Produce()
 	if err != nil {

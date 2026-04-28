@@ -9,6 +9,7 @@ type FileProducer struct {
 	path string
 }
 
+// конструктор
 func NewFileProducer(path string) *FileProducer {
 	return &FileProducer{
 		path: path,
