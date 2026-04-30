@@ -1,0 +1,185 @@
+package service
+
+import (
+	"errors"
+	"os"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+)
+
+type MockProducer struct {
+	mock.Mock
+}
+
+func (m *MockProducer) Produce() ([]string, error) {
+	args := m.Called()
+
+	var data []string
+	if args.Get(0) != nil {
+		data = args.Get(0).([]string)
+	}
+
+	return data, args.Error(1)
+}
+
+type MockPresenter struct {
+	mock.Mock
+}
+
+func (m *MockPresenter) Present(lines []string) error {
+	args := m.Called(lines)
+	return args.Error(0)
+}
+
+func TestService_Run(t *testing.T) {
+
+	t.Run("success", func(t *testing.T) {
+		prod := new(MockProducer)
+		pres := new(MockPresenter)
+
+		input := []string{
+			"http://abc.com",
+			"hello http://xyz.com world",
+		}
+
+		expected := []string{
+			"http://*******",
+			"hello http://******* world",
+		}
+
+		prod.On("Produce").Return(input, nil)
+		pres.On("Present", expected).Return(nil)
+
+		s := NewService(prod, pres)
+
+		err := s.Run()
+
+		assert.NoError(t, err)
+
+		prod.AssertExpectations(t)
+		pres.AssertExpectations(t)
+	})
+
+	t.Run("producer error", func(t *testing.T) {
+		prod := new(MockProducer)
+		pres := new(MockPresenter)
+
+		prod.On("Produce").Return(nil, errors.New("fail"))
+
+		s := NewService(prod, pres)
+
+		err := s.Run()
+
+		assert.Error(t, err)
+	})
+
+	t.Run("presenter error", func(t *testing.T) {
+		prod := new(MockProducer)
+		pres := new(MockPresenter)
+
+		input := []string{"http://abc.com"}
+		expected := []string{"http://*******"}
+
+		prod.On("Produce").Return(input, nil)
+		pres.On("Present", expected).Return(errors.New("fail"))
+
+		s := NewService(prod, pres)
+
+		err := s.Run()
+
+		assert.Error(t, err)
+
+		prod.AssertExpectations(t)
+		pres.AssertExpectations(t)
+	})
+
+	t.Run("empty input", func(t *testing.T) {
+		prod := new(MockProducer)
+		pres := new(MockPresenter)
+
+		prod.On("Produce").Return([]string{}, nil)
+		pres.On("Present", []string{}).Return(nil)
+
+		s := NewService(prod, pres)
+
+		err := s.Run()
+
+		assert.NoError(t, err)
+
+		prod.AssertExpectations(t)
+		pres.AssertExpectations(t)
+	})
+}
+func TestService_MaskLink(t *testing.T) {
+	s := &Service{}
+
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "single link",
+			in:   "http://abc.com",
+			want: "http://*******",
+		},
+		{
+			name: "text with link",
+			in:   "go http://abc.com now",
+			want: "go http://******* now",
+		},
+		{
+			name: "two links",
+			in:   "http://a.com http://b.com",
+			want: "http://***** http://*****",
+		},
+		{
+			name: "no link",
+			in:   "hello world",
+			want: "hello world",
+		},
+		{
+			name: "empty link",
+			in:   "http://",
+			want: "http://",
+		},
+		{
+			name: "empty string",
+			in:   "",
+			want: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := s.MaskLink(tt.in)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+func TestFileProducerAndPresenter(t *testing.T) {
+	// Тестируем реальный Producer
+	tmpFile := "test_input.txt"
+	content := "hello http://google.com"
+	_ = os.WriteFile(tmpFile, []byte(content), 0644)
+	defer os.Remove(tmpFile)
+
+	prod := NewFileProducer(tmpFile)
+	lines, err := prod.Produce()
+	assert.NoError(t, err)
+	assert.Equal(t, []string{content}, lines)
+
+	// Тестируем реальный Presenter
+	outputFile := "test_output.txt"
+	defer os.Remove(outputFile)
+
+	pres := NewFilePresenter(outputFile)
+	err = pres.Present([]string{"masked text"})
+	assert.NoError(t, err)
+
+	// Проверяем, что файл создался и записался
+	data, _ := os.ReadFile(outputFile)
+	assert.Equal(t, "masked text\n", string(data))
+}
