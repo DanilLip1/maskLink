@@ -1,0 +1,4 @@
+
+# Coverage output
+*.out
+coverage.out
