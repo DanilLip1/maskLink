@@ -2,3 +2,5 @@
 # Coverage output
 *.out
 coverage.out
+input.txt
+result.txt
